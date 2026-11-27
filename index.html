@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MotoFix Pro — Oficina &amp; Agendamento de Motos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            garagem: {
+              dark: '#0F172A',
+              base: '#1E293B',
+              card: '#273549',
+              hover: '#334155',
+              border: '#475569'
+            },
+            turbo: {
+              DEFAULT: '#F97316',
+              vibrant: '#EA580C',
+              light: '#FDBA74',
+              glow: 'rgba(249, 115, 22, 0.25)'
+            }
+          },
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #1E293B;
+      color: #FFFFFF;
+      font-family: 'Poppins', sans-serif;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0F172A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #F97316;
+    }
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-garagem-base text-white selection:bg-turbo selection:text-garagem-dark">
+
+  <!-- Cabeçalho / Seletor de Perfil -->
+  <header class="sticky top-0 z-40 bg-garagem-dark/95 backdrop-blur-md border-b border-garagem-border shadow-lg">
+    <div class="w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-3 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-turbo flex items-center justify-center text-garagem-dark shadow-md shadow-turbo/25 shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+              <path d="M15 6h2l3 6.5"/><path d="M5.5 17.5 9 11h5l2 3h2.5"/><path d="m9 11-1.5-3H5"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-1.5 truncate">
+              Moto<span class="text-turbo">Fix</span> Pro
+            </h1>
+            <p id="db-status-label" class="text-[11px] sm:text-xs text-white/70 truncate">Oficina Mecânica &amp; Agendamento Rápido</p>
+          </div>
+        </div>
+
+        <button id="btn-install-app" type="button" onclick="handleInstallAppClick()" class="px-3 py-2 rounded-xl text-xs font-bold bg-turbo hover:bg-turbo-vibrant text-garagem-dark shadow-sm transition shrink-0 flex items-center gap-1.5">
+          <span>📲</span>
+          <span>Baixar App</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
+        <!-- Controle de Som + Volume -->
+        <div class="flex items-center bg-garagem-card border border-garagem-border rounded-xl p-1 gap-1 shrink-0">
+          <button id="btn-sound-toggle" type="button" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-turbo hover:bg-garagem-hover transition">
+            🔊 Som
+          </button>
+          <button type="button" onclick="changeVolume(-0.15)" title="Diminuir volume" class="w-7 h-7 rounded-lg bg-garagem-dark hover:border-turbo border border-garagem-border text-white font-bold text-sm flex items-center justify-center transition">
+            -
+          </button>
+          <span id="sound-volume-label" class="text-[11px] font-bold text-turbo px-1 min-w-[36px] text-center">85%</span>
+          <button type="button" onclick="changeVolume(0.15)" title="Aumentar volume" class="w-7 h-7 rounded-lg bg-garagem-dark hover:border-turbo border border-garagem-border text-white font-bold text-sm flex items-center justify-center transition">
+            +
+          </button>
+        </div>
+
+        <!-- Alternador Cliente / Mecânico ADM -->
+        <nav class="flex bg-garagem-base p-1 rounded-xl border border-garagem-border flex-1 sm:flex-initial">
+          <button id="btn-mode-client" onclick="switchMode('client')" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-turbo text-garagem-dark shadow-sm flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            Cliente
+          </button>
+          <button id="btn-mode-admin" onclick="requestAdminMode()" class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-white/80 hover:text-white flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+            </svg>
+            Oficina (ADM)
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner de Lembrete de Horário Próximo -->
+  <div id="upcoming-alert-banner" class="hidden bg-garagem-dark border-b-2 border-turbo">
+    <div class="w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="text-xs sm:text-sm">
+        <span class="font-bold text-turbo">⏰ Horário Próximo na Oficina:</span>
+        <span id="upcoming-alert-text" class="text-white ml-1"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="upcoming-alert-msg-btn" type="button" class="px-3 py-2 rounded-lg bg-turbo hover:bg-turbo-vibrant text-garagem-dark text-xs font-bold transition">
+          Abrir Mensagens
+        </button>
+        <button type="button" onclick="dismissUpcomingAlert()" class="px-3 py-2 rounded-lg bg-garagem-card text-white/80 hover:text-white text-xs font-semibold">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
+
+    <!-- ==================== ÁREA DO CLIENTE ==================== -->
+    <section id="view-client" class="space-y-5 sm:space-y-6">
+
+      <!-- Banner Hero -->
+      <div class="relative rounded-2xl overflow-hidden border border-garagem-border shadow-2xl min-h-44 sm:min-h-56">
+        <img 
+          src="https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1200&q=80" 
+          alt="Manutenção e revisão de motos" 
+          class="w-full h-full object-cover object-center absolute inset-0"
+        />
+        <div class="relative inset-0 bg-gradient-to-r from-garagem-dark/95 via-garagem-dark/85 to-garagem-dark/45 flex items-center px-5 py-6 sm:px-8 min-h-44 sm:min-h-56">
+          <div class="max-w-xl space-y-2">
+            <span class="inline-block px-3 py-1 rounded-full bg-turbo text-garagem-dark text-[11px] font-bold uppercase tracking-wider">
+              🔧 Revisão, Motor, Freios &amp; Elétrica
+            </span>
+            <h2 class="text-xl sm:text-3xl font-bold text-white leading-snug">
+              Agende o conserto ou revisão da sua moto sem fila
+            </h2>
+            <p class="text-xs sm:text-sm text-white/85">
+              Marque os problemas que sua moto apresenta, escolha serviços opcionais e fale direto com o mecânico no app.
+            </p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sub-navegação Cliente -->
+      <div class="flex flex-wrap gap-2.5 border-b border-garagem-border pb-4">
+        <button id="tab-new-booking" onclick="switchClientTab('booking')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-garagem-card border-2 border-turbo text-white flex items-center justify-center gap-2 transition">
+          <span class="w-2 h-2 rounded-full bg-turbo"></span>
+          Agendar Manutenção
+        </button>
+        <button id="tab-my-bookings" onclick="switchClientTab('agenda')" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-garagem-card/60 border border-garagem-border text-white/80 hover:text-white flex items-center justify-center gap-2 transition">
+          Meus Agendamentos &amp; Chat
+          <span id="client-agenda-badge" class="px-2 py-0.5 text-xs rounded-full bg-turbo text-garagem-dark font-bold">0</span>
+        </button>
+      </div>
+
+      <!-- Aba 1: Novo Agendamento -->
+      <div id="client-booking-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        
+        <!-- Coluna Esquerda: Checklist de Problemas + Serviços -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- Bloco 1: Lista de Problemas da Moto -->
+          <div class="bg-garagem-card rounded-2xl p-4 sm:p-6 border border-garagem-border shadow-xl space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <span class="text-turbo">1.</span> O que está acontecendo com a moto?
+                </h2>
+                <p class="text-xs text-white/70">Marque um ou mais problemas que você notou</p>
+              </div>
+              <span id="selected-problems-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-garagem-dark text-turbo border border-turbo/30 shrink-0">
+                0 marcados
+              </span>
+            </div>
+
+            <div id="client-problems-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- Lista de problemas via JS -->
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-white/80 mb-1">Outro problema ou detalhe adicional (opcional)</label>
+              <input type="text" id="problem-notes" placeholder="Ex: Faz barulho quando passa em buraco ou ao reduzir marcha..." class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder-white/40 outline-none transition" />
+            </div>
+          </div>
+
+          <!-- Bloco 2: Serviços / Revisões Tabeladas (Opcional se marcou problema) -->
+          <div class="bg-garagem-card rounded-2xl p-4 sm:p-6 border border-garagem-border shadow-xl">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <span class="text-turbo">2.</span> Serviços &amp; Revisões (Opcional)
+                </h2>
+                <p class="text-xs text-white/70">Se já souber o serviço desejado, toque para incluir no orçamento</p>
+              </div>
+              <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-garagem-dark text-turbo border border-turbo/30 shrink-0">
+                Tabela Oficina
+              </span>
+            </div>
+
+            <div id="client-services-list" class="space-y-3">
+              <!-- Serviços renderizados via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Data, Hora, Dados da Moto e Cliente -->
+        <div class="lg:col-span-5 space-y-4">
+          <form id="booking-form" onsubmit="handleCreateBooking(event)" class="bg-garagem-card rounded-2xl p-4 sm:p-6 border border-garagem-border shadow-xl space-y-5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                <span class="text-turbo">3.</span> Data, Horário &amp; Dados da Moto
+              </h2>
+              <p class="text-xs text-white/70">Preencha para reservar sua vaga na oficina</p>
+            </div>
+
+            <!-- Escolha de Data -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-turbo mb-1.5">Data para Levar a Moto</label>
+              <input type="date" id="booking-date" required onchange="renderTimeSlots()" class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-4 py-3 text-base sm:text-sm text-white outline-none transition" />
+            </div>
+
+            <!-- Grade de Horários -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-turbo mb-1.5">Horários Disponíveis</label>
+              <div id="time-slots-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                <!-- Horários gerados via JS -->
+              </div>
+              <input type="hidden" id="selected-time" required />
+            </div>
+
+            <!-- Dados da Moto e Cliente -->
+            <div class="space-y-3 pt-2 border-t border-garagem-border">
+              <div>
+                <label class="block text-xs font-medium text-white/90 mb-1">Modelo / Ano / Placa da Moto</label>
+                <input type="text" id="bike-model" required placeholder="Ex: Honda CG 160 Titan 2022 - ABC1D23" class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-white/40 outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-white/90 mb-1">Seu Nome Completo</label>
+                <input type="text" id="client-name" required placeholder="Ex: Carlos Eduardo" class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-white/40 outline-none transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-white/90 mb-1">Telefone / WhatsApp</label>
+                <input type="tel" id="client-phone" required placeholder="(00) 90000-0000" oninput="maskPhone(this)" maxlength="15" class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder-white/40 outline-none transition" />
+              </div>
+            </div>
+
+            <!-- Resumo do Pedido -->
+            <div class="bg-garagem-dark/80 rounded-xl p-4 border border-garagem-border space-y-2">
+              <div class="flex justify-between text-xs text-white/70">
+                <span>Problemas relatados:</span>
+                <span id="summary-problems-count" class="font-semibold text-turbo">0 problemas</span>
+              </div>
+              <div class="flex justify-between text-xs text-white/70">
+                <span>Serviços selecionados:</span>
+                <span id="summary-count" class="font-semibold text-white">0 serviços</span>
+              </div>
+              <div class="flex justify-between text-xs text-white/70">
+                <span>Tempo estimado inicial:</span>
+                <span id="summary-duration" class="font-semibold text-white">Avaliação na hora</span>
+              </div>
+              <div class="flex justify-between items-center pt-2 border-t border-garagem-border">
+                <span class="text-sm font-semibold text-white">Prévia de Valores:</span>
+                <span id="summary-total" class="text-lg font-bold text-turbo">Sob avaliação</span>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-6 rounded-xl bg-turbo hover:bg-turbo-vibrant text-garagem-dark font-bold text-sm uppercase tracking-wide shadow-lg shadow-turbo/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              Confirmar Agendamento
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Aba 2: Meus Agendamentos (Cliente) -->
+      <div id="client-agenda-panel" class="hidden space-y-4">
+        <div class="bg-garagem-card rounded-2xl p-4 sm:p-6 border border-garagem-border shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-lg font-bold text-white">Meus Agendamentos &amp; Chat com o Mecânico</h2>
+              <p class="text-xs text-white/70">Acompanhe o diagnóstico, orçamento e mensagens da oficina</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <input type="text" id="search-client-agenda" oninput="renderClientAgenda()" placeholder="Filtrar por nome, moto ou telefone..." class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl pl-9 pr-4 py-2.5 text-base sm:text-xs text-white placeholder-white/40 outline-none" />
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-turbo absolute left-3 top-3 sm:top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+            </div>
+          </div>
+
+          <div id="client-bookings-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Cards da cliente via JS -->
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== ÁREA DO MECÂNICO / OFICINA (ADM) ==================== -->
+    <section id="view-admin" class="hidden space-y-5 sm:space-y-6">
+      
+      <!-- Resumo Rápido ADM -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-garagem-card rounded-2xl p-4 border border-garagem-border flex items-center justify-between">
+          <div>
+            <p class="text-xs text-white/70">Motos Agendadas</p>
+            <p id="adm-stat-bookings" class="text-2xl font-bold text-turbo mt-0.5">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-garagem-dark flex items-center justify-center text-turbo border border-garagem-border">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-garagem-card rounded-2xl p-4 border border-garagem-border flex items-center justify-between">
+          <div>
+            <p class="text-xs text-white/70">Serviços Pré-Selecionados</p>
+            <p id="adm-stat-revenue" class="text-2xl font-bold text-white mt-0.5">R$ 0,00</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-garagem-dark flex items-center justify-center text-turbo border border-garagem-border">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-garagem-card rounded-2xl p-4 border border-garagem-border flex items-center justify-between">
+          <div>
+            <p class="text-xs text-white/70">Serviços na Tabela</p>
+            <p id="adm-stat-services" class="text-2xl font-bold text-turbo mt-0.5">0</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-garagem-dark flex items-center justify-center text-turbo border border-garagem-border">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2v20M2 12h20"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuração de Antecedência do Aviso -->
+      <div class="bg-garagem-card rounded-2xl p-4 sm:p-5 border border-garagem-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Alertas Sonoros &amp; Chat com Clientes</h3>
+          <p class="text-xs text-white/70">Toca alerta na oficina ao chegar nova moto/mensagem e avisa o cliente quando o horário estiver próximo.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="reminder-minutes-select" class="text-xs text-white/80">Antecedência:</label>
+          <select id="reminder-minutes-select" onchange="updateReminderMinutes(this.value)" class="bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-3 py-2.5 text-sm sm:text-xs font-semibold text-turbo outline-none">
+            <option value="15">15 min antes</option>
+            <option value="30" selected>30 min antes</option>
+            <option value="60">60 min antes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        
+        <!-- Ordem de Serviço / Agenda (ADM) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-garagem-card rounded-2xl p-4 sm:p-6 border border-garagem-border shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-turbo"></span>
+                  Fila de Atendimento &amp; Diagnósticos
+                </h2>
+                <p class="text-xs text-white/70">Veja os problemas relatados, mande orçamento no chat ou conclua o serviço</p>
+              </div>
+            </div>
+
+            <div id="admin-bookings-list" class="space-y-3">
+              <!-- Lista de agendamentos ADM via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Gestão de Serviços da Oficina (ADM) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-garagem-card rounded-2xl p-4 sm:p-6 border border-garagem-border shadow-xl space-y-5">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-turbo"></span>
+                Tabela de Serviços
+              </h2>
+              <p class="text-xs text-white/70">Cadastre revisões, trocas de óleo e manutenções com foto</p>
+            </div>
+
+            <!-- Formulário Inserir Serviço -->
+            <form id="add-service-form" onsubmit="handleAddService(event)" class="bg-garagem-dark/70 p-4 rounded-xl border border-garagem-border space-y-3">
+              <p class="text-xs font-bold uppercase tracking-wider text-turbo">+ Novo Serviço na Tabela</p>
+              <div>
+                <label class="block text-xs text-white/80 mb-1">Nome do Serviço</label>
+                <input type="text" id="service-name" required placeholder="Ex: Troca de Óleo + Filtro" class="w-full bg-garagem-base border border-garagem-border focus:border-turbo rounded-lg px-3 py-2.5 text-base sm:text-sm text-white placeholder-white/40 outline-none" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Preço Base (R$)</label>
+                  <input type="number" id="service-price" required min="1" step="0.01" placeholder="55.00" class="w-full bg-garagem-base border border-garagem-border focus:border-turbo rounded-lg px-3 py-2.5 text-base sm:text-sm text-white placeholder-white/40 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs text-white/80 mb-1">Tempo Médio (min)</label>
+                  <input type="number" id="service-duration" required min="10" step="5" placeholder="40" class="w-full bg-garagem-base border border-garagem-border focus:border-turbo rounded-lg px-3 py-2.5 text-base sm:text-sm text-white placeholder-white/40 outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-white/80 mb-1">Link da Foto (Opcional)</label>
+                <input type="url" id="service-image" placeholder="https://... (deixe vazio para foto padrão)" class="w-full bg-garagem-base border border-garagem-border focus:border-turbo rounded-lg px-3 py-2.5 text-base sm:text-xs text-white placeholder-white/40 outline-none" />
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  <span class="text-[10px] text-white/60 w-full">Ou escolha uma foto pronta:</span>
+                  <button type="button" onclick="pickPresetImage('https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=80')" class="text-[10px] px-2.5 py-1 rounded bg-garagem-base hover:border-turbo border border-garagem-border text-turbo">🏍️ Revisão</button>
+                  <button type="button" onclick="pickPresetImage('https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=400&q=80')" class="text-[10px] px-2.5 py-1 rounded bg-garagem-base hover:border-turbo border border-garagem-border text-turbo">🛢️ Óleo &amp; Motor</button>
+                  <button type="button" onclick="pickPresetImage('https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=400&q=80')" class="text-[10px] px-2.5 py-1 rounded bg-garagem-base hover:border-turbo border border-garagem-border text-turbo">⚙️ Freios &amp; Relação</button>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 px-4 rounded-lg bg-turbo hover:bg-turbo-vibrant text-garagem-dark font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/>
+                </svg>
+                Cadastrar Serviço
+              </button>
+            </form>
+
+            <!-- Lista de Serviços Cadastrados -->
+            <div class="space-y-2.5">
+              <p class="text-xs font-semibold text-white/80">Serviços Disponíveis na Oficina:</p>
+              <div id="admin-services-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                <!-- Serviços ADM via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal de Acesso ADM -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="bg-garagem-card border-2 border-turbo rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="text-turbo">🔒</span> Acesso Oficina (ADM)
+        </h3>
+        <button onclick="closeAdminModal()" class="text-white/60 hover:text-white text-2xl leading-none px-1">&times;</button>
+      </div>
+      <p class="text-xs text-white/80">Área exclusiva do mecânico / oficina. Informe a senha de acesso para continuar.</p>
+      <form onsubmit="verifyAdminPassword(event)" class="space-y-3">
+        <input type="password" id="admin-password-input" placeholder="Digite sua senha (1234)" class="w-full bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-4 py-3 text-base sm:text-sm text-white outline-none" />
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAdminModal()" class="flex-1 py-3 rounded-xl bg-garagem-dark text-white/80 hover:text-white text-xs font-semibold">Cancelar</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-turbo hover:bg-turbo-vibrant text-garagem-dark text-xs font-bold">Entrar na Oficina</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Mensagens Internas (Cliente <-> Oficina) -->
+  <div id="chat-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="bg-garagem-card border-2 border-turbo rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[88dvh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-garagem-border pb-3 shrink-0">
+        <div class="min-w-0 pr-2">
+          <h3 id="chat-modal-title" class="text-base font-bold text-white truncate">Chat da Oficina</h3>
+          <p id="chat-modal-subtitle" class="text-xs text-turbo truncate"></p>
+        </div>
+        <button onclick="closeChatModal()" class="text-white/60 hover:text-white text-2xl leading-none px-1.5">&times;</button>
+      </div>
+
+      <div id="chat-messages-box" class="bg-garagem-dark rounded-xl p-3 border border-garagem-border flex-1 min-h-48 max-h-[52dvh] overflow-y-auto space-y-2.5 text-xs">
+        <!-- Mensagens renderizadas via JS -->
+      </div>
+
+      <form onsubmit="handleSendChatMessage(event)" class="flex gap-2 shrink-0">
+        <input type="text" id="chat-message-input" required placeholder="Escreva sua mensagem ou orçamento..." class="flex-1 min-w-0 bg-garagem-dark border border-garagem-border focus:border-turbo rounded-xl px-3.5 py-3 text-base sm:text-xs text-white placeholder-white/40 outline-none" />
+        <button type="submit" class="px-4 py-3 rounded-xl bg-turbo hover:bg-turbo-vibrant text-garagem-dark text-xs font-bold transition shrink-0">
+          Enviar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de Baixar / Instalar App -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="bg-garagem-card border-2 border-turbo rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <span class="text-turbo">📲</span> Baixar MotoFix Pro
+        </h3>
+        <button onclick="closeInstallModal()" class="text-white/60 hover:text-white text-2xl leading-none px-1">&times;</button>
+      </div>
+      <p class="text-xs sm:text-sm text-white/85 leading-relaxed">
+        Adicione o app da oficina na tela inicial do celular ou baixe o arquivo HTML para abrir quando precisar.
+      </p>
+      <div class="bg-garagem-dark/80 rounded-xl p-3.5 border border-garagem-border text-xs text-white/80 space-y-1.5">
+        <p><strong class="text-turbo">Android / Chrome:</strong> toque nos 3 pontinhos (⋮) &gt; <strong>Adicionar à tela inicial</strong> ou <strong>Instalar aplicativo</strong>.</p>
+        <p><strong class="text-turbo">iPhone / Safari:</strong> toque em <strong>Compartilhar</strong> &gt; <strong>Adicionar à Tela de Início</strong>.</p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button type="button" onclick="downloadAppHtmlFile()" class="flex-1 py-3 px-4 rounded-xl bg-turbo hover:bg-turbo-vibrant text-garagem-dark text-xs font-bold transition">
+          ⬇️ Baixar Arquivo (.html)
+        </button>
+        <button type="button" onclick="closeInstallModal()" class="py-3 px-4 rounded-xl bg-garagem-dark text-white/80 hover:text-white text-xs font-semibold">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Notificações (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-3.5 left-3.5 sm:left-auto sm:right-5 z-50 flex flex-col gap-2 sm:max-w-xs w-auto sm:w-full pointer-events-none"></div>
+
+  <!-- Rodapé -->
+  <footer class="border-t border-garagem-border bg-garagem-dark py-4 text-center text-xs text-white/60 px-4">
+    MotoFix Pro &copy; 2026 — Oficina Mecânica, Diagnóstico &amp; Agendamento
+  </footer>
+
+  <!-- SDK do Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // ==================== CONFIGURAÇÃO DO FIREBASE ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAkrIjDCv3liugwucjfA5auR5Xbm_wYvZc",
+      authDomain: "bellapes-maos.firebaseapp.com",
+      projectId: "bellapes-maos",
+      storageBucket: "bellapes-maos.firebasestorage.app",
+      messagingSenderId: "569461304335",
+      appId: "1:569461304335:web:7155c8879f9c165311077a",
+      measurementId: "G-SS0910MTHT"
+    };
+
+    const COLLECTIONS = {
+      SERVICES: 'moto_services',
+      BOOKINGS: 'moto_bookings'
+    };
+
+    const STORAGE_KEYS = {
+      SERVICES: 'motofix_services_v1',
+      BOOKINGS: 'motofix_bookings_v1',
+      REMINDER_MIN: 'motofix_reminder_min_v1',
+      SOUND_ENABLED: 'motofix_sound_enabled_v1',
+      SOUND_VOLUME: 'motofix_sound_volume_v1'
+    };
+
+    const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=80';
+
+    // Lista de problemas comuns para o cliente selecionar
+    const COMMON_PROBLEMS = [
+      { id: 'prob-1', icon: '⚡', label: 'Moto não liga / bateria fraca' },
+      { id: 'prob-2', icon: '💨', label: 'Moto falhando ou engasgando' },
+      { id: 'prob-3', icon: '🔊', label: 'Barulho estranho no motor' },
+      { id: 'prob-4', icon: '🛑', label: 'Freio chiando, duro ou baixo' },
+      { id: 'prob-5', icon: '🛢️', label: 'Vazamento de óleo no motor/bengala' },
+      { id: 'prob-6', icon: '⛓️', label: 'Corrente frouxa / estralando' },
+      { id: 'prob-7', icon: '⚙️', label: 'Embreagem patinando ou marcha dura' },
+      { id: 'prob-8', icon: '🚨', label: 'Luz da injeção acesa no painel' },
+      { id: 'prob-9', icon: '💡', label: 'Farol, seta ou painel apagado' },
+      { id: 'prob-10', icon: '🛞', label: 'Pneu furado, murcho ou vibrando' },
+      { id: 'prob-11', icon: '🌡️', label: 'Moto esquentando demais' },
+      { id: 'prob-12', icon: '🔧', label: 'Revisão geral preventiva' }
+    ];
+
+    const DEFAULT_SERVICES = [
+      {
+        id: 'msrv-1',
+        name: 'Troca de Óleo + Filtro + Inspeção Rápida',
+        price: 65.00,
+        duration: 30,
+        image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        id: 'msrv-2',
+        name: 'Revisão Geral Completa (Freios, Velas, Cabos & Injeção)',
+        price: 180.00,
+        duration: 120,
+        image: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        id: 'msrv-3',
+        name: 'Troca de Kit Relação (Coroa, Pinhão e Corrente)',
+        price: 145.00,
+        duration: 60,
+        image: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        id: 'msrv-4',
+        name: 'Troca de Pastilha / Lona de Freio',
+        price: 70.00,
+        duration: 45,
+        image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=400&q=80'
+      },
+      {
+        id: 'msrv-5',
+        name: 'Limpeza de Bico Injetor & Corpo de Borboleta',
+        price: 95.00,
+        duration: 60,
+        image: 'https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&w=400&q=80'
+      }
+    ];
+
+    const AVAILABLE_HOURS = ['08:00', '09:00', '10:00', '11:00', '13:30', '14:30', '15:30', '16:30', '17:30'];
+
+    let db = null;
+    let useFirebase = false;
+    let services = [];
+    let bookings = [];
+    let selectedProblemIds = new Set();
+    let selectedServiceIds = new Set();
+    let isAdminAuthenticated = false;
+    let currentMode = 'client';
+    let activeChatBookingId = null;
+    let reminderMinutes = 30;
+    let soundEnabled = true;
+    let soundVolume = 0.85;
+    let knownBookingIds = new Set();
+    let knownMessageCountByBooking = new Map();
+    let clientAlertedBookingIds = new Set();
+    let deferredInstallPrompt = null;
+
+    // ==================== INICIALIZAÇÃO, INSTALAÇÃO & FIREBASE ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPreferences();
+      setDefaultDate();
+      renderProblemOptions();
+      initFirebaseOrLocal();
+      checkUpcomingClientAlert();
+      setInterval(checkUpcomingClientAlert, 30000);
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function handleInstallAppClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('App MotoFix Pro instalado no celular!', 'success');
+          return;
+        }
+      }
+      document.getElementById('install-modal').classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('install-modal').classList.add('hidden');
+    }
+
+    function downloadAppHtmlFile() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MotoFix-Pro.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Arquivo MotoFix-Pro.html baixado!', 'success');
+    }
+
+    function loadPreferences() {
+      const savedReminder = localStorage.getItem(STORAGE_KEYS.REMINDER_MIN);
+      if (savedReminder) {
+        reminderMinutes = Number(savedReminder) || 30;
+        const selectEl = document.getElementById('reminder-minutes-select');
+        if (selectEl) selectEl.value = String(reminderMinutes);
+      }
+
+      const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND_ENABLED);
+      if (savedSound !== null) {
+        soundEnabled = savedSound === 'true';
+      }
+
+      const savedVolume = localStorage.getItem(STORAGE_KEYS.SOUND_VOLUME);
+      if (savedVolume !== null && !isNaN(Number(savedVolume))) {
+        soundVolume = Math.min(1, Math.max(0.1, Number(savedVolume)));
+      }
+
+      updateSoundButton();
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, String(soundEnabled));
+      updateSoundButton();
+      if (soundEnabled) playAlertSound('adm');
+    }
+
+    function changeVolume(delta) {
+      soundVolume = Math.min(1, Math.max(0.1, Math.round((soundVolume + delta) * 100) / 100));
+      soundEnabled = true;
+      localStorage.setItem(STORAGE_KEYS.SOUND_VOLUME, String(soundVolume));
+      localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, 'true');
+      updateSoundButton();
+      playAlertSound('adm');
+    }
+
+    function updateSoundButton() {
+      const btn = document.getElementById('btn-sound-toggle');
+      const volLabel = document.getElementById('sound-volume-label');
+      if (btn) btn.textContent = soundEnabled ? '🔊 Som' : '🔇 Mudo';
+      if (volLabel) volLabel.textContent = soundEnabled ? `${Math.round(soundVolume * 100)}%` : '0%';
+    }
+
+    function initFirebaseOrLocal() {
+      const statusLabel = document.getElementById('db-status-label');
+      if (window.firebase && firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          db = firebase.firestore();
+          useFirebase = true;
+          statusLabel.textContent = 'Oficina Online (bellapes-maos) • Tempo Real';
+          subscribeFirestore();
+          return;
+        } catch (err) {
+          console.error('Erro ao iniciar Firebase:', err);
+          showToast('Falha ao conectar no Firebase. Usando modo local.', 'error');
+        }
+      }
+
+      useFirebase = false;
+      statusLabel.textContent = 'Modo Local Ativo';
+      const savedServices = localStorage.getItem(STORAGE_KEYS.SERVICES);
+      const savedBookings = localStorage.getItem(STORAGE_KEYS.BOOKINGS);
+
+      services = savedServices ? JSON.parse(savedServices) : [...DEFAULT_SERVICES];
+      if (!savedServices) localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
+
+      bookings = savedBookings ? JSON.parse(savedBookings) : [];
+      syncKnownStates(bookings, true);
+      renderAll();
+    }
+
+    function subscribeFirestore() {
+      db.collection(COLLECTIONS.SERVICES).onSnapshot(snap => {
+        if (snap.empty) {
+          DEFAULT_SERVICES.forEach(srv => {
+            db.collection(COLLECTIONS.SERVICES).doc(srv.id).set(srv).catch(err => console.error(err));
+          });
+          return;
+        }
+        services = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderClientServices();
+        updateBookingSummary();
+        renderAdminView();
+      }, err => {
+        console.error('Erro ao ouvir serviços no Firestore:', err);
+        showToast('Verifique as regras do Firestore no console do Firebase.', 'error');
+      });
+
+      db.collection(COLLECTIONS.BOOKINGS).onSnapshot(snap => {
+        const latest = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        processIncomingUpdates(latest);
+        bookings = latest;
+        renderAll();
+      }, err => {
+        console.error('Erro ao ouvir agendamentos no Firestore:', err);
+        showToast('Verifique as regras do Firestore no console do Firebase.', 'error');
+      });
+    }
+
+    function syncKnownStates(list, initial = false) {
+      list.forEach(bk => {
+        knownBookingIds.add(bk.id);
+        const msgLen = Array.isArray(bk.messages) ? bk.messages.length : 0;
+        knownMessageCountByBooking.set(bk.id, msgLen);
+        if (initial) {
+          const target = parseBookingDateTime(bk);
+          if (target && target.getTime() <= Date.now()) {
+            clientAlertedBookingIds.add(bk.id);
+          }
+        }
+      });
+    }
+
+    function processIncomingUpdates(latestList) {
+      if (knownBookingIds.size === 0 && latestList.length > 0) {
+        syncKnownStates(latestList, false);
+        renderAll();
+        return;
+      }
+
+      let hasNewBookingForAdm = false;
+      let hasNewMessageForAdm = false;
+      let hasNewMessageForClient = false;
+
+      latestList.forEach(bk => {
+        const isNewBooking = !knownBookingIds.has(bk.id);
+        const msgs = Array.isArray(bk.messages) ? bk.messages : [];
+        const prevCount = knownMessageCountByBooking.get(bk.id) || 0;
+
+        if (isNewBooking) {
+          knownBookingIds.add(bk.id);
+          hasNewBookingForAdm = true;
+        } else if (msgs.length > prevCount) {
+          const addedMsgs = msgs.slice(prevCount);
+          addedMsgs.forEach(m => {
+            if (m.sender === 'client') hasNewMessageForAdm = true;
+            if (m.sender === 'admin') hasNewMessageForClient = true;
+          });
+        }
+
+        knownMessageCountByBooking.set(bk.id, msgs.length);
+      });
+
+      if (hasNewBookingForAdm) {
+        playAlertSound('adm');
+        showToast('Nova moto agendada na oficina!', 'success');
+      } else if (hasNewMessageForAdm && currentMode === 'admin') {
+        playAlertSound('adm');
+        showToast('Nova mensagem do cliente no chat!', 'info');
+      } else if (hasNewMessageForClient && currentMode === 'client') {
+        playAlertSound('client');
+        showToast('Nova resposta da oficina no seu agendamento!', 'info');
+      }
+    }
+
+    // ==================== AVISOS SONOROS ====================
+    function playAlertSound(type = 'adm') {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        const now = ctx.currentTime;
+        const peakGain = Math.min(1, Math.max(0.05, soundVolume));
+
+        const notes = type === 'client'
+          ? [659.25, 880, 659.25, 880, 1046.5]
+          : [440, 554.37, 659.25, 880, 880];
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(peakGain, now + idx * 0.16 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.15);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.16);
+          osc.stop(now + idx * 0.16 + 0.16);
+        });
+      } catch (e) {
+        // Ignora bloqueio antes da primeira interação
+      }
+    }
+
+    function setDefaultDate() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const formatted = `${yyyy}-${mm}-${dd}`;
+      const dateInput = document.getElementById('booking-date');
+      dateInput.min = formatted;
+      dateInput.value = formatted;
+    }
+
+    function updateReminderMinutes(val) {
+      reminderMinutes = Number(val) || 30;
+      localStorage.setItem(STORAGE_KEYS.REMINDER_MIN, String(reminderMinutes));
+      clientAlertedBookingIds.clear();
+      showToast(`Aviso sonoro configurado para ${reminderMinutes} min antes.`, 'info');
+      checkUpcomingClientAlert();
+    }
+
+    function parseBookingDateTime(booking) {
+      if (!booking.date || !booking.time) return null;
+      const [y, m, d] = booking.date.split('-').map(Number);
+      const [hh, mm] = booking.time.split(':').map(Number);
+      return new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0);
+    }
+
+    function checkUpcomingClientAlert() {
+      const now = new Date();
+      const windowMs = reminderMinutes * 60 * 1000;
+
+      const upcoming = bookings.find(bk => {
+        const target = parseBookingDateTime(bk);
+        if (!target) return false;
+        const diff = target.getTime() - now.getTime();
+        return diff > 0 && diff <= windowMs;
+      });
+
+      const banner = document.getElementById('upcoming-alert-banner');
+      if (!upcoming) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const target = parseBookingDateTime(upcoming);
+      const minutesLeft = Math.max(1, Math.round((target.getTime() - now.getTime()) / 60000));
+
+      document.getElementById('upcoming-alert-text').textContent =
+        `${upcoming.clientName} (${upcoming.bikeModel || 'Moto'}) em ${formatDateBR(upcoming.date)} às ${upcoming.time} (em ~${minutesLeft} min).`;
+
+      document.getElementById('upcoming-alert-msg-btn').onclick = () => {
+        openChatModal(upcoming.id, currentMode === 'admin' ? 'admin' : 'client');
+      };
+
+      banner.classList.remove('hidden');
+
+      if (!clientAlertedBookingIds.has(upcoming.id)) {
+        clientAlertedBookingIds.add(upcoming.id);
+        playAlertSound('client');
+        showToast(`Lembrete: horário às ${upcoming.time} está próximo!`, 'info');
+      }
+    }
+
+    function dismissUpcomingAlert() {
+      document.getElementById('upcoming-alert-banner').classList.add('hidden');
+    }
+
+    // ==================== NAVEGAÇÃO ENTRE MODOS ====================
+    function switchMode(mode) {
+      currentMode = mode;
+      const viewClient = document.getElementById('view-client');
+      const viewAdmin = document.getElementById('view-admin');
+      const btnClient = document.getElementById('btn-mode-client');
+      const btnAdmin = document.getElementById('btn-mode-admin');
+
+      if (mode === 'client') {
+        viewClient.classList.remove('hidden');
+        viewAdmin.classList.add('hidden');
+
+        btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-turbo text-garagem-dark shadow-sm flex items-center justify-center gap-2';
+        btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-white/80 hover:text-white flex items-center justify-center gap-2';
+        renderAll();
+      } else {
+        viewClient.classList.add('hidden');
+        viewAdmin.classList.remove('hidden');
+
+        btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 bg-turbo text-garagem-dark shadow-sm flex items-center justify-center gap-2';
+        btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-white/80 hover:text-white flex items-center justify-center gap-2';
+        renderAdminView();
+      }
+    }
+
+    function requestAdminMode() {
+      if (isAdminAuthenticated) {
+        switchMode('admin');
+        return;
+      }
+      document.getElementById('admin-password-input').value = '';
+      document.getElementById('admin-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function verifyAdminPassword(e) {
+      e.preventDefault();
+      const pass = document.getElementById('admin-password-input').value;
+      if (pass === '1234') {
+        isAdminAuthenticated = true;
+        closeAdminModal();
+        switchMode('admin');
+        showToast('Acesso da oficina liberado!', 'success');
+      } else {
+        showToast('Senha incorreta! Acesso negado.', 'error');
+      }
+    }
+
+    function switchClientTab(tab) {
+      const bookingPanel = document.getElementById('client-booking-panel');
+      const agendaPanel = document.getElementById('client-agenda-panel');
+      const tabBooking = document.getElementById('tab-new-booking');
+      const tabAgenda = document.getElementById('tab-my-bookings');
+
+      if (tab === 'booking') {
+        bookingPanel.classList.remove('hidden');
+        agendaPanel.classList.add('hidden');
+        tabBooking.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-garagem-card border-2 border-turbo text-white flex items-center justify-center gap-2 transition';
+        tabAgenda.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-garagem-card/60 border border-garagem-border text-white/80 hover:text-white flex items-center justify-center gap-2 transition';
+      } else {
+        bookingPanel.classList.add('hidden');
+        agendaPanel.classList.remove('hidden');
+        tabAgenda.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-garagem-card border-2 border-turbo text-white flex items-center justify-center gap-2 transition';
+        tabBooking.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-semibold bg-garagem-card/60 border border-garagem-border text-white/80 hover:text-white flex items-center justify-center gap-2 transition';
+        renderClientAgenda();
+      }
+    }
+
+    // ==================== ÁREA DO CLIENTE: PROBLEMAS & SERVIÇOS ====================
+    function renderAll() {
+      renderProblemOptions();
+      renderClientServices();
+      renderTimeSlots();
+      updateBookingSummary();
+      renderClientAgenda();
+      renderAdminView();
+      checkUpcomingClientAlert();
+      if (activeChatBookingId) renderChatMessages();
+    }
+
+    function renderProblemOptions() {
+      const container = document.getElementById('client-problems-list');
+      const badge = document.getElementById('selected-problems-badge');
+      if (!container) return;
+
+      if (badge) {
+        badge.textContent = `${selectedProblemIds.size} ${selectedProblemIds.size === 1 ? 'marcado' : 'marcados'}`;
+      }
+
+      container.innerHTML = COMMON_PROBLEMS.map(prob => {
+        const isChecked = selectedProblemIds.has(prob.id);
+        return `
+          <button type="button" onclick="toggleProblemSelection('${prob.id}')"
+            class="text-left p-3 rounded-xl border-2 transition flex items-center gap-2.5 ${
+              isChecked
+                ? 'bg-garagem-hover border-turbo text-white shadow-sm'
+                : 'bg-garagem-dark/70 border-garagem-border text-white/85 hover:border-turbo/50'
+            }">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition ${
+              isChecked ? 'bg-turbo border-turbo text-garagem-dark' : 'border-white/50 bg-garagem-dark'
+            }">
+              ${isChecked ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </span>
+            <span class="text-base shrink-0">${prob.icon}</span>
+            <span class="text-xs font-medium leading-snug">${escapeHTML(prob.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleProblemSelection(id) {
+      if (selectedProblemIds.has(id)) {
+        selectedProblemIds.delete(id);
+      } else {
+        selectedProblemIds.add(id);
+      }
+      renderProblemOptions();
+      updateBookingSummary();
+    }
+
+    function renderClientServices() {
+      const container = document.getElementById('client-services-list');
+      if (services.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 bg-garagem-dark/50 rounded-xl border border-dashed border-garagem-border">
+            <p class="text-sm text-white/70">Nenhum serviço tabelado disponível no momento.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = services.map(srv => {
+        const isSelected = selectedServiceIds.has(srv.id);
+        const imgUrl = srv.image || FALLBACK_IMAGE;
+        return `
+          <div onclick="toggleServiceSelection('${srv.id}')" 
+               class="cursor-pointer rounded-xl p-3 border-2 transition-all duration-200 flex items-center justify-between gap-3 group ${
+                 isSelected 
+                   ? 'bg-garagem-hover border-turbo shadow-md shadow-turbo/15' 
+                   : 'bg-garagem-dark/60 border-garagem-border hover:border-turbo/50'
+               }">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden shrink-0 border border-garagem-border">
+                <img src="${escapeHTML(imgUrl)}" alt="${escapeHTML(srv.name)}" onerror="this.src='${FALLBACK_IMAGE}'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                <div class="absolute top-1.5 left-1.5 w-5 h-5 rounded-md flex items-center justify-center border transition ${
+                  isSelected ? 'bg-turbo border-turbo text-garagem-dark shadow' : 'border-white/80 bg-garagem-dark/70'
+                }">
+                  ${isSelected ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </div>
+              </div>
+              
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold text-white leading-snug line-clamp-2">${escapeHTML(srv.name)}</h3>
+                <span class="inline-flex items-center gap-1 text-xs text-white/70 mt-1">
+                  ⏱ ~${srv.duration} min
+                </span>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0 pl-1">
+              <span class="text-sm sm:text-base font-bold text-turbo">${formatCurrency(srv.price)}</span>
+              <p class="text-[10px] text-white/60 mt-0.5">${isSelected ? 'Incluído' : 'Adicionar'}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleServiceSelection(id) {
+      if (selectedServiceIds.has(id)) {
+        selectedServiceIds.delete(id);
+      } else {
+        selectedServiceIds.add(id);
+      }
+      renderClientServices();
+      updateBookingSummary();
+    }
+
+    function updateBookingSummary() {
+      let total = 0;
+      let duration = 0;
+      let count = 0;
+
+      services.forEach(s => {
+        if (selectedServiceIds.has(s.id)) {
+          total += Number(s.price);
+          duration += Number(s.duration);
+          count++;
+        }
+      });
+
+      const probCount = selectedProblemIds.size;
+      document.getElementById('summary-problems-count').textContent = `${probCount} ${probCount === 1 ? 'problema' : 'problemas'}`;
+      document.getElementById('summary-count').textContent = `${count} ${count === 1 ? 'serviço' : 'serviços'}`;
+      document.getElementById('summary-duration').textContent = duration > 0 ? `~${duration} min` : 'Avaliação na oficina';
+      document.getElementById('summary-total').textContent = total > 0 ? formatCurrency(total) : 'Orçamento na oficina';
+    }
+
+    function renderTimeSlots() {
+      const dateVal = document.getElementById('booking-date').value;
+      const grid = document.getElementById('time-slots-grid');
+      const selectedInput = document.getElementById('selected-time');
+      
+      const bookedTimes = bookings
+        .filter(b => b.date === dateVal)
+        .map(b => b.time);
+
+      if (bookedTimes.includes(selectedInput.value)) {
+        selectedInput.value = '';
+      }
+
+      grid.innerHTML = AVAILABLE_HOURS.map(time => {
+        const isOccupied = bookedTimes.includes(time);
+        const isPicked = selectedInput.value === time;
+
+        if (isOccupied) {
+          return `
+            <button type="button" disabled title="Horário já reservado"
+              class="py-2.5 px-2 rounded-lg text-xs font-medium bg-garagem-dark/40 border border-garagem-border/40 text-white/30 line-through cursor-not-allowed">
+              ${time}
+            </button>
+          `;
+        }
+
+        return `
+          <button type="button" onclick="selectTimeSlot('${time}')"
+            class="py-2.5 px-2 rounded-lg text-xs font-semibold border transition ${
+              isPicked
+                ? 'bg-turbo text-garagem-dark border-turbo shadow-sm'
+                : 'bg-garagem-dark text-white border-garagem-border hover:border-turbo'
+            }">
+            ${time}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTimeSlot(time) {
+      document.getElementById('selected-time').value = time;
+      renderTimeSlots();
+    }
+
+    async function handleCreateBooking(e) {
+      e.preventDefault();
+
+      const problemNotes = document.getElementById('problem-notes').value.trim();
+
+      if (selectedProblemIds.size === 0 && selectedServiceIds.size === 0 && !problemNotes) {
+        showToast('Marque pelo menos 1 problema da moto ou 1 serviço!', 'error');
+        return;
+      }
+
+      const date = document.getElementById('booking-date').value;
+      const time = document.getElementById('selected-time').value;
+      const bikeModel = document.getElementById('bike-model').value.trim();
+      const clientName = document.getElementById('client-name').value.trim();
+      const clientPhone = document.getElementById('client-phone').value.trim();
+
+      if (!time) {
+        showToast('Escolha um horário disponível!', 'error');
+        return;
+      }
+
+      const conflict = bookings.some(b => b.date === date && b.time === time);
+      if (conflict) {
+        showToast('Este horário acabou de ser reservado.', 'error');
+        renderTimeSlots();
+        return;
+      }
+
+      const chosenProblems = COMMON_PROBLEMS
+        .filter(p => selectedProblemIds.has(p.id))
+        .map(p => `${p.icon} ${p.label}`);
+
+      const chosenServices = services.filter(s => selectedServiceIds.has(s.id));
+      const totalPrice = chosenServices.reduce((acc, s) => acc + Number(s.price), 0);
+      const totalDuration = chosenServices.reduce((acc, s) => acc + Number(s.duration), 0);
+
+      const newBooking = {
+        id: 'mbk-' + Date.now(),
+        clientName,
+        clientPhone,
+        bikeModel,
+        date,
+        time,
+        problems: chosenProblems,
+        problemNotes,
+        services: chosenServices.map(s => `${s.name} (${formatCurrency(s.price)})`),
+        totalPrice,
+        totalDuration,
+        createdAt: new Date().toISOString(),
+        messages: [
+          {
+            sender: 'admin',
+            text: `Olá, ${clientName}! Recebemos o agendamento da moto ${bikeModel} para ${formatDateBR(date)} às ${time}. Qualquer dúvida pode mandar aqui.`,
+            time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+          }
+        ]
+      };
+
+      selectedProblemIds.clear();
+      selectedServiceIds.clear();
+      document.getElementById('problem-notes').value = '';
+      document.getElementById('selected-time').value = '';
+      document.getElementById('bike-model').value = '';
+      document.getElementById('client-name').value = '';
+      document.getElementById('client-phone').value = '';
+
+      if (useFirebase && db) {
+        try {
+          await db.collection(COLLECTIONS.BOOKINGS).doc(newBooking.id).set(newBooking);
+        } catch (err) {
+          console.error('Erro ao salvar agendamento no Firestore:', err);
+          showToast('Erro ao salvar no Firebase. Confira o Firestore.', 'error');
+          return;
+        }
+      } else {
+        bookings.push(newBooking);
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+        playAlertSound('adm');
+        renderAll();
+      }
+
+      showToast('Agendamento confirmado na oficina!', 'success');
+      switchClientTab('agenda');
+    }
+
+    function renderClientAgenda() {
+      const container = document.getElementById('client-bookings-list');
+      const badge = document.getElementById('client-agenda-badge');
+      const filter = (document.getElementById('search-client-agenda')?.value || '').toLowerCase();
+
+      badge.textContent = bookings.length;
+
+      const sorted = [...bookings]
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+        .filter(b => 
+          b.clientName.toLowerCase().includes(filter) || 
+          (b.bikeModel || '').toLowerCase().includes(filter) ||
+          b.clientPhone.includes(filter)
+        );
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full text-center py-10 bg-garagem-dark/50 rounded-xl border border-dashed border-garagem-border">
+            <p class="text-sm font-medium text-white/80">Nenhum agendamento encontrado.</p>
+            <p class="text-xs text-white/50 mt-1">Vá em "Agendar Manutenção" para marcar sua moto.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sorted.map(bk => {
+        const msgCount = Array.isArray(bk.messages) ? bk.messages.length : 0;
+        const probs = Array.isArray(bk.problems) ? bk.problems : [];
+        const srvs = Array.isArray(bk.services) ? bk.services : [];
+        return `
+          <div class="bg-garagem-dark rounded-xl p-4 border border-garagem-border hover:border-turbo/60 transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="px-2.5 py-1 rounded-lg bg-turbo text-garagem-dark text-xs font-bold">
+                  📅 ${formatDateBR(bk.date)} às ${bk.time}
+                </span>
+                <span class="text-xs font-semibold text-turbo">${bk.totalPrice > 0 ? formatCurrency(bk.totalPrice) : 'Sob avaliação'}</span>
+              </div>
+              <h4 class="font-bold text-white text-sm">${escapeHTML(bk.bikeModel || 'Moto')}</h4>
+              <p class="text-xs text-white/75">${escapeHTML(bk.clientName)} • 📱 ${escapeHTML(bk.clientPhone)}</p>
+
+              ${probs.length > 0 ? `
+                <div class="mt-2.5">
+                  <p class="text-[11px] font-semibold text-turbo mb-1">Problemas relatados:</p>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${probs.map(p => `<span class="text-[11px] bg-turbo/15 px-2 py-0.5 rounded-md border border-turbo/40 text-turbo-light">${escapeHTML(String(p))}</span>`).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${bk.problemNotes ? `
+                <p class="text-[11px] text-white/70 mt-2 bg-garagem-card/60 p-2 rounded-lg border border-garagem-border">
+                  <strong>Obs:</strong> ${escapeHTML(bk.problemNotes)}
+                </p>
+              ` : ''}
+
+              ${srvs.length > 0 ? `
+                <div class="flex flex-wrap gap-1.5 mt-2.5">
+                  ${srvs.map(s => `<span class="text-[11px] bg-garagem-card px-2 py-0.5 rounded-md border border-garagem-border text-white/90">${escapeHTML(String(s))}</span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+            <div class="pt-2.5 border-t border-garagem-border/60 flex items-center justify-between gap-2 text-[11px] text-white/60">
+              <span>${bk.totalDuration > 0 ? `Tempo est.: ~${bk.totalDuration} min` : 'Diagnóstico na oficina'}</span>
+              <button onclick="openChatModal('${bk.id}', 'client')" class="px-3.5 py-2 rounded-lg bg-turbo hover:bg-turbo-vibrant text-garagem-dark font-bold text-xs transition">
+                Chat Oficina (${msgCount})
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== MENSAGENS INTERNAS (CLIENTE <-> OFICINA) ====================
+    function openChatModal(bookingId, senderRole) {
+      const booking = bookings.find(b => b.id === bookingId);
+      if (!booking) return;
+
+      activeChatBookingId = bookingId;
+      document.getElementById('chat-modal').dataset.senderRole = senderRole;
+      document.getElementById('chat-modal-title').textContent = `Chat — ${booking.bikeModel || booking.clientName}`;
+      document.getElementById('chat-modal-subtitle').textContent =
+        `${booking.clientName} • ${formatDateBR(booking.date)} às ${booking.time} (${senderRole === 'admin' ? 'Oficina' : 'Cliente'})`;
+
+      renderChatMessages();
+      document.getElementById('chat-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('chat-message-input').focus(), 100);
+    }
+
+    function closeChatModal() {
+      activeChatBookingId = null;
+      document.getElementById('chat-modal').classList.add('hidden');
+    }
+
+    function renderChatMessages() {
+      const box = document.getElementById('chat-messages-box');
+      const booking = bookings.find(b => b.id === activeChatBookingId);
+      if (!booking || !box) return;
+
+      const msgs = Array.isArray(booking.messages) ? booking.messages : [];
+      if (msgs.length === 0) {
+        box.innerHTML = `<p class="text-center text-white/50 py-8">Nenhuma mensagem ainda. Envie a primeira abaixo.</p>`;
+        return;
+      }
+
+      box.innerHTML = msgs.map(m => {
+        const isAdmin = m.sender === 'admin';
+        return `
+          <div class="flex flex-col ${isAdmin ? 'items-end' : 'items-start'}">
+            <div class="max-w-[85%] rounded-xl px-3 py-2 ${isAdmin ? 'bg-turbo text-garagem-dark font-medium' : 'bg-garagem-card text-white border border-garagem-border'}">
+              <p class="text-[10px] opacity-75 font-bold mb-0.5">${isAdmin ? 'Oficina (ADM)' : escapeHTML(booking.clientName)} • ${escapeHTML(m.time || '')}</p>
+              <p class="text-xs break-words">${escapeHTML(m.text)}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleSendChatMessage(e) {
+      e.preventDefault();
+      if (!activeChatBookingId) return;
+
+      const input = document.getElementById('chat-message-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const sender = document.getElementById('chat-modal').dataset.senderRole || 'client';
+      const newMsg = {
+        sender,
+        text,
+        time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      const targetBooking = bookings.find(b => b.id === activeChatBookingId);
+      if (!targetBooking) return;
+
+      const updatedMessages = Array.isArray(targetBooking.messages) ? [...targetBooking.messages, newMsg] : [newMsg];
+      targetBooking.messages = updatedMessages;
+      knownMessageCountByBooking.set(targetBooking.id, updatedMessages.length);
+      input.value = '';
+
+      if (useFirebase && db) {
+        try {
+          await db.collection(COLLECTIONS.BOOKINGS).doc(targetBooking.id).update({ messages: updatedMessages });
+        } catch (err) {
+          console.error('Erro ao enviar mensagem no Firestore:', err);
+          showToast('Erro ao enviar mensagem no Firebase.', 'error');
+        }
+      } else {
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+        playAlertSound(sender === 'client' ? 'adm' : 'client');
+        renderAll();
+      }
+    }
+
+    // ==================== ÁREA DA OFICINA / ADM ====================
+    function pickPresetImage(url) {
+      document.getElementById('service-image').value = url;
+      showToast('Foto selecionada para o serviço!', 'success');
+    }
+
+    function renderAdminView() {
+      document.getElementById('adm-stat-bookings').textContent = bookings.length;
+      const totalRev = bookings.reduce((sum, b) => sum + Number(b.totalPrice || 0), 0);
+      document.getElementById('adm-stat-revenue').textContent = formatCurrency(totalRev);
+      document.getElementById('adm-stat-services').textContent = services.length;
+
+      const admBookingsContainer = document.getElementById('admin-bookings-list');
+      const sortedBookings = [...bookings].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+
+      if (sortedBookings.length === 0) {
+        admBookingsContainer.innerHTML = `
+          <div class="text-center py-10 bg-garagem-dark/50 rounded-xl border border-dashed border-garagem-border">
+            <p class="text-sm text-white/70">Nenhuma moto agendada no momento.</p>
+          </div>
+        `;
+      } else {
+        admBookingsContainer.innerHTML = sortedBookings.map(bk => {
+          const msgCount = Array.isArray(bk.messages) ? bk.messages.length : 0;
+          const probs = Array.isArray(bk.problems) ? bk.problems : [];
+          const srvs = Array.isArray(bk.services) ? bk.services : [];
+          return `
+            <div class="bg-garagem-dark rounded-xl p-4 border border-garagem-border flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-turbo text-garagem-dark text-xs font-bold">
+                    ${formatDateBR(bk.date)} • ${bk.time}
+                  </span>
+                  <span class="text-sm font-bold text-white">${escapeHTML(bk.bikeModel || 'Moto')}</span>
+                </div>
+                <p class="text-xs text-white/80">
+                  <strong>Cliente:</strong> ${escapeHTML(bk.clientName)} (${escapeHTML(bk.clientPhone)})
+                </p>
+
+                ${probs.length > 0 ? `
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    ${probs.map(p => `<span class="text-[11px] bg-turbo/15 px-2 py-0.5 rounded border border-turbo/40 text-turbo-light">${escapeHTML(String(p))}</span>`).join('')}
+                  </div>
+                ` : ''}
+
+                ${bk.problemNotes ? `
+                  <p class="text-xs text-white/75 bg-garagem-card/70 px-2.5 py-1.5 rounded-lg border border-garagem-border">
+                    <strong class="text-turbo">Relato:</strong> ${escapeHTML(bk.problemNotes)}
+                  </p>
+                ` : ''}
+
+                ${srvs.length > 0 ? `
+                  <p class="text-xs text-white/80">
+                    <strong class="text-turbo">Serviços:</strong> ${srvs.map(s => escapeHTML(String(s))).join(', ')}
+                  </p>
+                ` : ''}
+
+                <p class="text-xs text-white/60">
+                  Prévia: <strong class="text-white">${bk.totalPrice > 0 ? formatCurrency(bk.totalPrice) : 'Avaliar na oficina'}</strong>
+                </p>
+              </div>
+              <div class="flex flex-wrap sm:flex-col gap-2 shrink-0">
+                <button onclick="openChatModal('${bk.id}', 'admin')" 
+                  class="px-3.5 py-2 rounded-xl bg-turbo/20 hover:bg-turbo text-turbo hover:text-garagem-dark border border-turbo/40 text-xs font-bold transition">
+                  Chat (${msgCount})
+                </button>
+                <button onclick="deleteBooking('${bk.id}')" 
+                  class="px-3.5 py-2 rounded-xl bg-red-500/20 hover:bg-red-600 text-red-200 hover:text-white border border-red-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                  </svg>
+                  Concluir / Excluir
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const admServicesContainer = document.getElementById('admin-services-list');
+      if (services.length === 0) {
+        admServicesContainer.innerHTML = `<p class="text-xs text-white/50 text-center py-4">Nenhum serviço cadastrado.</p>`;
+      } else {
+        admServicesContainer.innerHTML = services.map(srv => `
+          <div class="bg-garagem-dark rounded-xl p-2.5 border border-garagem-border flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${escapeHTML(srv.image || FALLBACK_IMAGE)}" alt="" onerror="this.src='${FALLBACK_IMAGE}'" class="w-11 h-11 rounded-lg object-cover shrink-0 border border-garagem-border" />
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHTML(srv.name)}</p>
+                <p class="text-[11px] text-turbo font-semibold">${formatCurrency(srv.price)} <span class="text-white/60 font-normal">• ~${srv.duration} min</span></p>
+              </div>
+            </div>
+            <button onclick="deleteService('${srv.id}')" title="Excluir Serviço"
+              class="shrink-0 px-2.5 py-2 rounded-lg bg-red-500/20 hover:bg-red-600 text-red-200 hover:text-white border border-red-500/40 text-xs font-semibold transition flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+              </svg>
+              Excluir
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function handleAddService(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('service-name');
+      const priceInput = document.getElementById('service-price');
+      const durationInput = document.getElementById('service-duration');
+      const imageInput = document.getElementById('service-image');
+
+      const newService = {
+        id: 'msrv-' + Date.now(),
+        name: nameInput.value.trim(),
+        price: parseFloat(priceInput.value),
+        duration: parseInt(durationInput.value, 10),
+        image: imageInput.value.trim() || FALLBACK_IMAGE
+      };
+
+      nameInput.value = '';
+      priceInput.value = '';
+      durationInput.value = '';
+      imageInput.value = '';
+
+      if (useFirebase && db) {
+        try {
+          await db.collection(COLLECTIONS.SERVICES).doc(newService.id).set(newService);
+        } catch (err) {
+          console.error('Erro ao cadastrar serviço no Firestore:', err);
+          showToast('Erro ao salvar serviço no Firebase.', 'error');
+          return;
+        }
+      } else {
+        services.push(newService);
+        localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
+        renderAll();
+      }
+
+      showToast('Novo serviço adicionado à tabela!', 'success');
+    }
+
+    async function deleteService(id) {
+      selectedServiceIds.delete(id);
+      if (useFirebase && db) {
+        try {
+          await db.collection(COLLECTIONS.SERVICES).doc(id).delete();
+        } catch (err) {
+          console.error('Erro ao excluir serviço no Firestore:', err);
+          showToast('Erro ao excluir serviço no Firebase.', 'error');
+          return;
+        }
+      } else {
+        services = services.filter(s => s.id !== id);
+        localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
+        renderAll();
+      }
+      showToast('Serviço removido com sucesso.', 'info');
+    }
+
+    async function deleteBooking(id) {
+      knownBookingIds.delete(id);
+      knownMessageCountByBooking.delete(id);
+      clientAlertedBookingIds.delete(id);
+      if (activeChatBookingId === id) closeChatModal();
+
+      if (useFirebase && db) {
+        try {
+          await db.collection(COLLECTIONS.BOOKINGS).doc(id).delete();
+        } catch (err) {
+          console.error('Erro ao excluir agendamento no Firestore:', err);
+          showToast('Erro ao excluir agendamento no Firebase.', 'error');
+          return;
+        }
+      } else {
+        bookings = bookings.filter(b => b.id !== id);
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+        renderAll();
+      }
+      showToast('Atendimento removido da fila.', 'info');
+    }
+
+    // ==================== UTILITÁRIOS ====================
+    function formatCurrency(val) {
+      return Number(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function maskPhone(input) {
+      let v = input.value.replace(/\D/g, '');
+      if (v.length > 11) v = v.slice(0, 11);
+      if (v.length > 6) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+      } else if (v.length > 2) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      } else if (v.length > 0) {
+        input.value = `(${v}`;
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      let borderColor = 'border-turbo';
+      let icon = '✅';
+      if (type === 'error') { borderColor = 'border-red-500'; icon = '⚠️'; }
+      if (type === 'info') { borderColor = 'border-turbo-light'; icon = '🔔'; }
+
+      toast.className = `toast-enter pointer-events-auto bg-garagem-dark text-white px-4 py-3 rounded-xl border-l-4 ${borderColor} shadow-2xl flex items-center gap-3 text-xs font-medium`;
+      toast.innerHTML = `<span class="text-base">${icon}</span><span>${escapeHTML(message)}</span>`;
+      
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
